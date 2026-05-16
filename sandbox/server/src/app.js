@@ -1,0 +1,34 @@
+import express from 'express';
+import morgan from 'morgan';
+import { createdPod } from './kubernetes/pod.js';
+import { createdService } from './kubernetes/service.js';
+import { v7 as uuidv7 } from 'uuid';
+
+const app = express();
+
+app.use(morgan('dev'));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.get('/api/sandbox/health', (req, res) => {
+  res.status(200).json({
+    message:'Sandbox API is healthy',
+     status: 'ok' 
+    });
+});
+
+app.post('/api/sandbox/start', async (req, res) => {
+    const sandboxId = uuidv7();
+
+    await Promise.all([
+        createdPod(sandboxId),
+        createdService(sandboxId)
+    ]);
+    return res.status(200).json({
+        message: 'Sandbox environment created successfully',
+        sandboxId,
+        previewUrl: `http://${sandboxId}.preview.localhost`
+    });
+});
+
+export default app;
